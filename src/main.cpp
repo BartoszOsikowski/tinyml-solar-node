@@ -4,22 +4,40 @@
 #include <Adafruit_BME280.h>
 #include "Adafruit_VEML7700.h"
 #include "INA226.h"
+#include <ArduinoJson.h>
+
 
 Adafruit_BME280 bme;
 Adafruit_VEML7700 veml;
 INA226 INA0(0x40);
 INA226 INA1(0x41);
+struct dataFromSensors
+{
+  float temp;
+  float hum;
+  float press;
+  float lux;
+  float v_sol, i_sol, p_sol;
+  float v_bat, i_bat, p_bat;
+};
 
 unsigned long delayTime;
 bool okBME = false, okVEML = false, okINA0 = false, okINA1 = false;
-void bme280readings();
-void veml7700readings();
-void ina226readings();
+void bme280readings(dataFromSensors &d);
+void veml7700readings(dataFromSensors &d);
+void ina226readings(dataFromSensors &d);
+
+
+
+
+
+
 
 void setup() {
   Serial.begin(9600);
   Wire.begin();
-  Wire.setClock(50000); 
+  Wire.setClock(50000); //some sensors only works with this clockspeed
+  
   
 
   okBME  = bme.begin(0x76, &Wire);
@@ -44,8 +62,8 @@ void setup() {
   
   bme.setSampling(Adafruit_BME280::MODE_FORCED, Adafruit_BME280::SAMPLING_X1, Adafruit_BME280::SAMPLING_X1, Adafruit_BME280::SAMPLING_X1, Adafruit_BME280::FILTER_OFF);
   //weather station mode from datasheet
-  INA0.setMaxCurrentShunt(1, 0.002);
-  INA1.setMaxCurrentShunt(1, 0.002);
+  INA0.setMaxCurrentShunt(0.8, 0.1);
+  INA1.setMaxCurrentShunt(0.8, 0.1);
   
   delayTime = 3000; //recommended delay time from datasheet for bme 60000
   
@@ -53,55 +71,35 @@ void setup() {
 
 void loop() {
   bme.takeForcedMeasurement(); //using force mode
-  bme280readings();
-  veml7700readings();
-  ina226readings();
+  dataFromSensors d;
+  bme280readings(d);
+  veml7700readings(d);
+  ina226readings(d);
   delay(delayTime);
 }
 
-void ina226readings() {
-  Serial.println("---------------------");
-  Serial.print("Voltage1 = ");
-  Serial.print(INA0.getBusVoltage_mV(), 3);
-  Serial.println(" mV");
-  Serial.print("Current1 = ");
-  Serial.print(INA0.getCurrent_mA(), 3);
-  Serial.println(" mA");
-  Serial.print("Power1 = ");
-  Serial.print(INA0.getPower_mW(), 3);
-  Serial.println(" mW");
-  Serial.println("---------------------");
-  Serial.print("Voltage2 = ");
-  Serial.print(INA1.getBusVoltage_mV(), 3);
-  Serial.println(" mV");
-  Serial.print("Current2 = ");
-  Serial.print(INA1.getCurrent_mA(), 3);
-  Serial.println(" mA");
-  Serial.print("Power2 = ");
-  Serial.print(INA1.getPower_mW(), 3);
-  Serial.println(" mW");
+void ina226readings(dataFromSensors &d) {
+  
+  d.v_bat = INA0.getBusVoltage_mV();
+  d.i_bat = INA0.getCurrent_mA();
+  d.p_bat = INA0.getPower_mW();
+  d.v_sol = INA1.getBusVoltage_mV();
+  d.i_sol = INA1.getCurrent_mA();
+  d.p_sol = INA1.getPower_mW();
 }
 
-void veml7700readings() {
-  Serial.println("---------------------");
-  Serial.print("Lux = ");
-  Serial.print(veml.readLux(VEML_LUX_AUTO)); //lux readings
-  Serial.println(" lux");
+void veml7700readings(dataFromSensors &d) {
+ 
+  d.lux = veml.readLux(VEML_LUX_AUTO); //lux readings
   //future i can get gain and integration time (if nessesery)
 }
 
-void bme280readings() {
-  Serial.println("---------------------");
-  Serial.print("Temp = ");
-  Serial.print(bme.readTemperature());
-  Serial.println(" C"); //temp reading
-
-  Serial.print("Pressure = ");
-  Serial.print(bme.readPressure() / 100.0F);
-  Serial.println( "hPa"); //pressure reading
-
-  Serial.print("Humidity = ");
-  Serial.print(bme.readHumidity());
-  Serial.println(" %"); //humidity reading
+void bme280readings(dataFromSensors &d) {
+  
+  d.temp = bme.readTemperature();
+  d.press = bme.readPressure() / 100.0F;
+  d.hum = bme.readHumidity();
 }
+
+
 
