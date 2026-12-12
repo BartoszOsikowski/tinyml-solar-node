@@ -10,7 +10,7 @@
 #include "pass.h"
 
 #define uS_TO_S_FACTOR 1000000ULL 
-#define TIME_TO_SLEEP  5 
+#define TIME_TO_SLEEP  300
 
 
 Adafruit_BME280 bme;
@@ -106,6 +106,7 @@ void loop() {
   bme280readings(d);
   veml7700readings(d);
   ina226readings(d);
+  
   jsonAndMQTT(d);
   esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR);
   esp_deep_sleep_start();
